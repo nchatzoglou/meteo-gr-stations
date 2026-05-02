@@ -1,17 +1,16 @@
-# One-time: publish this folder to GitHub and enable Actions.
+# One-time: publish this folder to GitHub, allow Actions to push data/, and sync code.
 #
-# 1) Log in (opens browser once):
-#      gh auth login
-#    Choose: GitHub.com → HTTPS → Login with browser.
+# Prerequisite (must be done once on this PC — requires your browser):
+#   gh auth login
+#   → GitHub.com → HTTPS → Login with a web browser (or device code).
 #
-# 2) Run this script from this folder:
-#      cd "d:\CURSOR AI\METEOROLOGICAL DATA"
-#      .\Push-ToGitHub.ps1
+# Then:
+#   cd "d:\CURSOR AI\METEOROLOGICAL DATA"
+#   .\Push-ToGitHub.ps1
 #
-# 3) On GitHub: Repo → Settings → Actions → General → Workflow permissions
-#    → "Read and write permissions" → Save. (Required so the workflow can git push data/.)
+# Optional: .\Push-ToGitHub.ps1 -Visibility public -RepoName "my-repo-name"
 #
-# 4) Actions → "Daily meteo collect" → "Run workflow" to test.
+# After success: Actions → "Daily meteo collect" → "Run workflow" to test.
 
 param(
     [string]$RepoName = "meteo-gr-stations",
@@ -24,16 +23,16 @@ Set-Location $PSScriptRoot
 
 gh auth status 2>$null | Out-Null
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "Run first in this folder:" -ForegroundColor Yellow
-    Write-Host "  gh auth login" -ForegroundColor Yellow
-    Write-Host "(GitHub.com, HTTPS, login with browser.)" -ForegroundColor Yellow
+    Write-Host "This computer is not logged in to GitHub yet. Run:" -ForegroundColor Yellow
+    Write-Host "  gh auth login" -ForegroundColor White
+    Write-Host "Then run this script again." -ForegroundColor Yellow
     exit 1
 }
 
 if (-not (git config user.email)) {
-    Write-Host "Set commit identity for this repo (one-time):" -ForegroundColor Yellow
+    Write-Host "Tip: set your commit identity for this repo:" -ForegroundColor DarkYellow
     Write-Host '  git config user.name "Your Name"' -ForegroundColor Gray
-    Write-Host '  git config user.email "your-email@example.com"' -ForegroundColor Gray
+    Write-Host '  git config user.email "you@example.com"' -ForegroundColor Gray
 }
 
 if (-not (Test-Path ".git")) {
@@ -43,9 +42,14 @@ if (-not (Test-Path ".git")) {
 git add -A
 $st = git status --porcelain
 if ($st) {
-    git commit -m "Initial commit: meteo.gr collector and GitHub Actions"
+    git rev-parse --verify HEAD 2>$null | Out-Null
+    if ($LASTEXITCODE -eq 0) {
+        git commit -m "Update meteorological collector project"
+    } else {
+        git commit -m "Initial commit: meteo.gr collector and GitHub Actions"
+    }
 } else {
-    Write-Host "Nothing to commit."
+    Write-Host "No new changes to commit."
 }
 
 $hasRemote = git remote get-url origin 2>$null
@@ -59,5 +63,27 @@ if (-not $hasRemote) {
     git push -u origin main
 }
 
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "git push failed. Fix errors above." -ForegroundColor Red
+    exit 1
+}
+
+$full = gh repo view --json nameWithOwner -q .nameWithOwner 2>$null
+if ($full) {
+    Write-Host "Setting Actions workflow token to read/write on $full ..."
+    gh api -X PUT "repos/$full/actions/permissions/workflow" `
+        -f default_workflow_permissions=write `
+        -F can_approve_pull_request_reviews=false 2>$null
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "OK: Workflows can commit to the repo (data/ updates)." -ForegroundColor Green
+    } else {
+        Write-Host "Could not set workflow permissions via API. In the browser open:" -ForegroundColor Yellow
+        Write-Host "  https://github.com/$full/settings/actions" -ForegroundColor Cyan
+        Write-Host "Workflow permissions -> Read and write -> Save" -ForegroundColor Yellow
+    }
+}
+
 Write-Host ""
-Write-Host "Next: GitHub repo Settings → Actions → General → Workflow permissions → Read and write → Save" -ForegroundColor Cyan
+if ($full) {
+    Write-Host "Open Actions and run workflow: https://github.com/$full/actions" -ForegroundColor Cyan
+}
