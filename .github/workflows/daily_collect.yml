@@ -1,11 +1,15 @@
 # Runs on GitHub's servers — your PC can be off.
 # Data is committed to this repo under data/ (long-term history).
-# Cron is UTC: 20:50 UTC ≈ 23:50 Greece (EEST, summer). In winter (EET) use 21:50 UTC instead.
+#
+# GitHub cron is UTC-only. Greece uses EET (UTC+2) or EEST (UTC+3), so 23:50 Athens
+# is either 21:50 UTC (winter) or 20:50 UTC (summer). We trigger at both minutes and
+# run the collector only when the clock in Europe/Athens is exactly 23:50.
 name: Daily meteo collect
 
 on:
   schedule:
     - cron: "50 20 * * *"
+    - cron: "50 21 * * *"
   workflow_dispatch: {}
 
 permissions:
@@ -23,17 +27,40 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Gate — only 23:50 Europe/Athens for scheduled runs
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            echo "Manual run — skipping Athens time check."
+            exit 0
+          fi
+          python3 -c "
+          import os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          now = datetime.now(ZoneInfo('Europe/Athens'))
+          ok = now.hour == 23 and now.minute == 50
+          print(f'Europe/Athens now: {now.isoformat()} -> should_run={ok}')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('should_run=' + ('true' if ok else 'false') + '\n')
+          "
+
       - uses: actions/setup-python@v5
+        if: steps.gate.outputs.should_run == 'true'
         with:
           python-version: "3.12"
 
       - name: Install dependencies
+        if: steps.gate.outputs.should_run == 'true'
         run: pip install -r requirements.txt
 
       - name: Collect readings
+        if: steps.gate.outputs.should_run == 'true'
         run: mkdir -p data && python collect.py --excel
 
       - name: Commit and push data
+        if: steps.gate.outputs.should_run == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -46,6 +73,7 @@ jobs:
           fi
 
       - uses: actions/upload-artifact@v4
+        if: steps.gate.outputs.should_run == 'true'
         with:
           name: meteo-data-${{ github.run_id }}
           path: |
