@@ -40,7 +40,8 @@ jobs:
           from datetime import datetime
           from zoneinfo import ZoneInfo
           now = datetime.now(ZoneInfo('Europe/Athens'))
-          ok = now.hour == 23 and now.minute == 50
+          # Target 23:50; allow 23:50–23:52 if the runner starts a little late.
+          ok = now.hour == 23 and 50 <= now.minute <= 52
           print(f'Europe/Athens now: {now.isoformat()} -> should_run={ok}')
           with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
               f.write('should_run=' + ('true' if ok else 'false') + '\n')
