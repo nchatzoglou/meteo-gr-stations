@@ -1,0 +1,50 @@
+# Runs on GitHub's servers — your PC can be off.
+# Data is committed to this repo under data/ (long-term history).
+# Cron is UTC: 20:50 UTC ≈ 23:50 Greece (EEST, summer). In winter (EET) use 21:50 UTC instead.
+name: Daily meteo collect
+
+on:
+  schedule:
+    - cron: "50 20 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Collect readings
+        run: mkdir -p data && python collect.py --excel
+
+      - name: Commit and push data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --staged --quiet; then
+            echo "No file changes to commit."
+          else
+            git commit -m "meteo: daily readings $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meteo-data-${{ github.run_id }}
+          path: |
+            data/*.csv
+            data/*.xlsx
+          if-no-files-found: warn

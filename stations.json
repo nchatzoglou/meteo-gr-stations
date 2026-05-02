@@ -1,0 +1,17 @@
+[
+  {
+    "id": "serres",
+    "name": "Racing Circuit, Serres",
+    "url": "https://penteli.meteo.gr/stations/serres/"
+  },
+  {
+    "id": "kimisi",
+    "name": "Kimisi",
+    "url": "https://penteli.meteo.gr/stations/kimisi/"
+  },
+  {
+    "id": "serres-therma",
+    "name": "Serres Therma",
+    "url": "https://penteli.meteo.gr/stations/serres-therma/"
+  }
+]
