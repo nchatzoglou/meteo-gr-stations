@@ -11,6 +11,19 @@ Configured stations:
 
 You have two ways to use it.
 
+### Windows Frontend App (new)
+
+You can use a desktop UI instead of commands.
+
+1. Double-click `start_frontend.bat`
+2. In the app:
+   - **Collect Now**: run collection manually to OneDrive or another folder
+   - **Stations**: view, add, edit, and delete station URLs
+   - **Export Period**: export historical rows for a date range
+   - **Windows Schedule**: set daily local task time and test run now
+   - **GitHub Cloud**: run setup script, push latest changes, open Actions page
+3. Watch the **Log** panel in the app for command output/errors
+
 ### A) Recommended: Automatic in GitHub (PC can stay off)
 
 1. Open your repo: [https://github.com/nchatzoglou/meteo-gr-stations](https://github.com/nchatzoglou/meteo-gr-stations)
