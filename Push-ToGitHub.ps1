@@ -22,10 +22,18 @@ param(
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
-$null = gh auth status 2>&1
+gh auth status 2>$null | Out-Null
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "Run first: gh auth login" -ForegroundColor Yellow
+    Write-Host "Run first in this folder:" -ForegroundColor Yellow
+    Write-Host "  gh auth login" -ForegroundColor Yellow
+    Write-Host "(GitHub.com, HTTPS, login with browser.)" -ForegroundColor Yellow
     exit 1
+}
+
+if (-not (git config user.email)) {
+    Write-Host "Set commit identity for this repo (one-time):" -ForegroundColor Yellow
+    Write-Host '  git config user.name "Your Name"' -ForegroundColor Gray
+    Write-Host '  git config user.email "your-email@example.com"' -ForegroundColor Gray
 }
 
 if (-not (Test-Path ".git")) {
