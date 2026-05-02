@@ -3,10 +3,9 @@ title GitHub setup for Meteo collector
 cd /d "%~dp0"
 
 echo.
-echo === 1) Link this PC to your GitHub account (browser will open or show a device code) ===
-echo     If you already did this before, press Ctrl+C here and run: Push-ToGitHub.ps1
+echo === 1) Link this PC to your GitHub account ===
+echo     Follow the prompts; use your browser when asked (device code or OAuth).
 echo.
-pause
 
 gh auth login --hostname github.com --git-protocol https --web
 if errorlevel 1 (
