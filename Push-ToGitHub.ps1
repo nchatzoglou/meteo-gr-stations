@@ -52,8 +52,10 @@ if ($st) {
     Write-Host "No new changes to commit."
 }
 
-$hasRemote = git remote get-url origin 2>$null
-if (-not $hasRemote) {
+$hasOrigin = @(
+    git remote
+) -contains "origin"
+if (-not $hasOrigin) {
     if ($Visibility -eq "public") {
         gh repo create $RepoName --public --source . --remote origin --push
     } else {
