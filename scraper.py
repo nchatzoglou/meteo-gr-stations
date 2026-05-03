@@ -121,10 +121,12 @@ def fetch_station_html(url: str, timeout: float = 30.0) -> str:
     try:
         r = requests.get(url, verify=certifi.where(), **kwargs)
         r.raise_for_status()
+        r.encoding = "utf-8"  # force UTF-8 so Greek characters are decoded correctly
         return r.text
     except requests.exceptions.SSLError:
         r = requests.get(url, verify=False, **kwargs)
         r.raise_for_status()
+        r.encoding = "utf-8"  # force UTF-8 so Greek characters are decoded correctly
         return r.text
 
 
