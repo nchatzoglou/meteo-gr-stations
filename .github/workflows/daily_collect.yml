@@ -35,17 +35,16 @@ jobs:
             echo "Manual run — skipping Athens time check."
             exit 0
           fi
-          python3 -c "
-          import os
-          from datetime import datetime
-          from zoneinfo import ZoneInfo
-          now = datetime.now(ZoneInfo('Europe/Athens'))
-          # Target 23:50; allow 23:50–23:52 if the runner starts a little late.
-          ok = now.hour == 23 and 50 <= now.minute <= 52
-          print(f'Europe/Athens now: {now.isoformat()} -> should_run={ok}')
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
-              f.write('should_run=' + ('true' if ok else 'false') + '\n')
-          "
+          ATHENS_TIME=$(TZ='Europe/Athens' date +'%H:%M')
+          echo "Europe/Athens now: $ATHENS_TIME"
+          case "$ATHENS_TIME" in
+            23:50|23:51|23:52)
+              echo "should_run=true" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "should_run=false" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
 
       - uses: actions/setup-python@v6
         if: steps.gate.outputs.should_run == 'true'

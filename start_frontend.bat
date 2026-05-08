@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 cd /d "%~dp0" || exit /b 1
 
-set "PY_EXE=%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
+set "PY_EXE=C:\Users\chatzoglou\AppData\Local\Python\pythoncore-3.14-64\python.exe"
 if not exist "%PY_EXE%" set "PY_EXE=python"
 
 "%PY_EXE%" -m pip install -q -r requirements.txt

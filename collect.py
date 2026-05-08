@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import traceback
 from pathlib import Path
 
 from export_data import export_reading
@@ -112,6 +113,7 @@ def main() -> int:
             for path in paths:
                 print(f"OK {reading.station_id}: {path}")
         except Exception as e:
+            traceback.print_exc(file=sys.stderr)
             print(f"FAIL {url}: {e}", file=sys.stderr)
             errors += 1
 
