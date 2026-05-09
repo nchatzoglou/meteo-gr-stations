@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import json
 import os
 import subprocess
@@ -11,11 +9,20 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import messagebox, ttk
 
+# Internal imports for direct logic calls
+import collect
+import export_period
 
 ROOT = Path(__file__).resolve().parent
+
+# Support for PyInstaller temp folder
+if hasattr(sys, '_MEIPASS'):
+    ASSETS_DIR = Path(sys._MEIPASS) / "assets"
+else:
+    ASSETS_DIR = ROOT / "assets"
+
 STATIONS_JSON = ROOT / "stations.json"
 DEFAULT_DATA_DIR = ROOT / "data"
-PYTHON_EXE = sys.executable
 
 
 def default_onedrive_meteodata() -> Path:
@@ -28,9 +35,17 @@ def default_onedrive_meteodata() -> Path:
 class MeteoApp(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
-        self.title("Meteo Collector Frontend")
+        self.title("Meteo Collector")
         self.geometry("980x700")
         self.minsize(900, 620)
+
+        # Set icon if exists
+        icon_path = ASSETS_DIR / "weather-cloud-sun.ico"
+        if icon_path.exists():
+            try:
+                self.iconbitmap(str(icon_path))
+            except:
+                pass
 
         self.notebook = ttk.Notebook(self)
         self.notebook.pack(fill="both", expand=True, padx=10, pady=10)
@@ -245,10 +260,35 @@ class MeteoApp(tk.Tk):
     def run_collect_now(self) -> None:
         out_dir = Path(self.collect_out_var.get().strip() or str(DEFAULT_DATA_DIR))
         out_dir.mkdir(parents=True, exist_ok=True)
-        cmd = [PYTHON_EXE, "collect.py", "--out", str(out_dir)]
-        if self.collect_excel_var.get():
-            cmd.append("--excel")
-        self.run_command_bg(cmd, ok_msg="Collect completed.")
+        excel = self.collect_excel_var.get()
+
+        def task():
+            self.log(f"Starting collection to: {out_dir}")
+            try:
+                import io
+                from contextlib import redirect_stdout, redirect_stderr
+                
+                f = io.StringIO()
+                with redirect_stdout(f), redirect_stderr(f):
+                    args = ["--out", str(out_dir), "--config", str(STATIONS_JSON)]
+                    if excel:
+                        args.append("--excel")
+                    
+                    old_argv = sys.argv
+                    sys.argv = ["collect.py"] + args
+                    try:
+                        collect.main()
+                    finally:
+                        sys.argv = old_argv
+                
+                output = f.getvalue().strip()
+                if output:
+                    self.log(output)
+                self.log("Collect completed.")
+            except Exception as exc:
+                self.log(f"Error during collect: {exc}")
+
+        threading.Thread(target=task, daemon=True).start()
 
     def load_stations(self) -> list[dict]:
         if not STATIONS_JSON.exists():
@@ -378,21 +418,39 @@ class MeteoApp(tk.Tk):
         self.clear_station_form()
 
     def run_export_period(self) -> None:
-        cmd = [
-            PYTHON_EXE,
-            "export_period.py",
-            "--data",
-            self.exp_data_var.get().strip(),
-            "--from",
-            self.exp_from_var.get().strip(),
-            "--to",
-            self.exp_to_var.get().strip(),
-            "--out",
-            self.exp_out_var.get().strip(),
-        ]
-        if self.exp_excel_var.get():
-            cmd.append("--excel")
-        self.run_command_bg(cmd, ok_msg="Export period completed.")
+        data_dir = self.exp_data_var.get().strip()
+        date_from = self.exp_from_var.get().strip()
+        date_to = self.exp_to_var.get().strip()
+        out_csv = self.exp_out_var.get().strip()
+        excel = self.exp_excel_var.get()
+
+        def task():
+            self.log(f"Starting export from {date_from} to {date_to}...")
+            try:
+                import io
+                from contextlib import redirect_stdout, redirect_stderr
+                
+                f = io.StringIO()
+                with redirect_stdout(f), redirect_stderr(f):
+                    args = ["--data", data_dir, "--from", date_from, "--to", date_to, "--out", out_csv]
+                    if excel:
+                        args.append("--excel")
+                    
+                    old_argv = sys.argv
+                    sys.argv = ["export_period.py"] + args
+                    try:
+                        export_period.main()
+                    finally:
+                        sys.argv = old_argv
+                
+                output = f.getvalue().strip()
+                if output:
+                    self.log(output)
+                self.log("Export period completed.")
+            except Exception as exc:
+                self.log(f"Error during export: {exc}")
+
+        threading.Thread(target=task, daemon=True).start()
 
     def register_task(self) -> None:
         hhmm = self.daily_time_var.get().strip()

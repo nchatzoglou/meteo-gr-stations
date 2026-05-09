@@ -14,11 +14,8 @@ if not exist "%OUT_ONE%" mkdir "%OUT_ONE%" 2>nul
 if not exist "%OUT_REPO%" mkdir "%OUT_REPO%" 2>nul
 cd /d "%ROOT%" || exit /b 1
 
-set "PY_EXE=C:\Users\chatzoglou\AppData\Local\Python\pythoncore-3.14-64\python.exe"
-if not exist "%PY_EXE%" (
-  echo [%date% %time%] ERROR: Python not found at %PY_EXE%. Install Python 3.12+ >> "%ROOT%\collect_errors.log"
-  exit /b 1
-)
+set "PY_EXE=%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
+if not exist "%PY_EXE%" set "PY_EXE=python"
 
 "%PY_EXE%" -m pip install -q -r "%ROOT%\requirements.txt"
 set "ERR=0"
