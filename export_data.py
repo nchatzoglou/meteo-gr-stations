@@ -65,9 +65,18 @@ def reading_to_dataframe_row(r: StationReading) -> pd.DataFrame:
 def append_csv(reading: StationReading, out_dir: Path) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{reading.station_id}.csv"
-    df = reading_to_dataframe_row(reading)
-    header = not path.exists()
-    df.to_csv(path, mode="a", header=header, index=False, encoding="utf-8-sig")
+    df_new = reading_to_dataframe_row(reading)
+    
+    if path.exists():
+        existing = pd.read_csv(path, encoding="utf-8-sig")
+        # Check if this exact observation time is already present
+        if not existing.empty and "observation_time" in existing.columns:
+            if reading.observation_time in existing["observation_time"].values:
+                return path # Skip append
+        df_new.to_csv(path, mode="a", header=False, index=False, encoding="utf-8-sig")
+    else:
+        df_new.to_csv(path, mode="w", header=True, index=False, encoding="utf-8-sig")
+    
     return path
 
 
@@ -78,6 +87,10 @@ def write_excel_snapshot(reading: StationReading, out_dir: Path) -> Path:
     df_new = reading_to_dataframe_row(reading)
     if path.exists():
         existing = pd.read_excel(path, sheet_name=0)
+        # Check if this exact observation time is already present
+        if not existing.empty and "observation_time" in existing.columns:
+            if reading.observation_time in existing["observation_time"].values:
+                return path # Skip append
         df_out = pd.concat([existing, df_new], ignore_index=True)
     else:
         df_out = df_new

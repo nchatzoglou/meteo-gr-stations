@@ -1,14 +1,14 @@
 # Runs on GitHub's servers — your PC can be off.
 # Data is committed to this repo under data/ (long-term history).
 #
-# GitHub cron is UTC-only. Greece uses EET (UTC+2) or EEST (UTC+3), so 23:50 Athens
-# is either 21:50 UTC (winter) or 20:50 UTC (summer). We trigger at both minutes and
-# run the collector only when the clock in Europe/Athens is exactly 23:50.
+# Runs daily at 23:50 Greece time (UTC+2 or UTC+3).
+# Note: GitHub Actions schedule can be delayed by 30-120 minutes.
+# The code now handles duplicates, so it's safe to run even if delayed.
 name: Daily meteo collect
 
 on:
   schedule:
-    - cron: "50 20 * * *"
+    # Run at 21:50 UTC (which is 23:50 EEST summer, 00:50 EET winter)
     - cron: "50 21 * * *"
   workflow_dispatch: {}
 
@@ -23,57 +23,33 @@ jobs:
   collect:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Gate — only 23:50 Europe/Athens for scheduled runs
-        id: gate
-        run: |
-          if [ "${{ github.event_name }}" != "schedule" ]; then
-            echo "should_run=true" >> "$GITHUB_OUTPUT"
-            echo "Manual run — skipping Athens time check."
-            exit 0
-          fi
-          ATHENS_TIME=$(TZ='Europe/Athens' date +'%H:%M')
-          echo "Europe/Athens now: $ATHENS_TIME"
-          case "$ATHENS_TIME" in
-            23:50|23:51|23:52)
-              echo "should_run=true" >> "$GITHUB_OUTPUT"
-              ;;
-            *)
-              echo "should_run=false" >> "$GITHUB_OUTPUT"
-              ;;
-          esac
-
-      - uses: actions/setup-python@v6
-        if: steps.gate.outputs.should_run == 'true'
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Install dependencies
-        if: steps.gate.outputs.should_run == 'true'
         run: pip install -r requirements.txt
 
       - name: Collect readings
-        if: steps.gate.outputs.should_run == 'true'
         run: mkdir -p data && python collect.py --excel
 
       - name: Commit and push data
-        if: steps.gate.outputs.should_run == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/
           if git diff --staged --quiet; then
-            echo "No file changes to commit."
+            echo "No file changes to commit (duplicate or no update)."
           else
             git commit -m "meteo: daily readings $(date -u +%Y-%m-%dT%H:%MZ)"
             git push
           fi
 
       - uses: actions/upload-artifact@v4
-        if: steps.gate.outputs.should_run == 'true'
         with:
           name: meteo-data-${{ github.run_id }}
           path: |
