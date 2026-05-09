@@ -2,86 +2,46 @@
 
 Collects meteorological data from configured station pages and stores one CSV/Excel file per station.
 
-Configured stations:
-- `https://penteli.meteo.gr/stations/serres/`
-- `https://penteli.meteo.gr/stations/kimisi/`
-- `https://penteli.meteo.gr/stations/serres-therma/`
-
 ## How To Use It
 
-You have two ways to use it.
+### 1. First Time Setup
 
-### Windows Frontend App (new)
+1.  **Install Python:** Ensure you have Python 3.12+ installed.
+2.  **Run Setup:** Double-click `setup.bat`. This will install all required libraries.
+
+### 2. Windows Frontend App
 
 You can use a desktop UI instead of commands.
 
-1. Double-click `start_frontend.bat`
-2. In the app:
-   - **Collect Now**: run collection manually to OneDrive or another folder
-   - **Stations**: view, add, edit, and delete station URLs
-   - **Export Period**: export historical rows for a date range
-   - **Windows Schedule**: set daily local task time and test run now
-   - **GitHub Cloud**: run setup script, push latest changes, open Actions page
-3. Watch the **Log** panel in the app for command output/errors
+1.  Double-click `start_frontend.bat`
+2.  In the app:
+    *   **Collect Now**: run collection manually to OneDrive or another folder
+    *   **Stations**: view, add, edit, and delete station URLs
+    *   **Export Period**: export historical rows for a date range
+    *   **Windows Schedule**: set daily local task time and test run now
+    *   **GitHub Cloud**: run setup script, push latest changes, open Actions page
+3.  Watch the **Log** panel in the app for command output/errors
 
-### A) Recommended: Automatic in GitHub (PC can stay off)
+### 3. Recommended: Automatic in GitHub (PC can stay off)
 
-1. Open your repo: [https://github.com/nchatzoglou/meteo-gr-stations](https://github.com/nchatzoglou/meteo-gr-stations)
-2. Go to **Actions** tab.
-3. Open workflow **Daily meteo collect**.
-4. Click **Run workflow** once (manual test).
-5. Wait for green success.
-6. Check files in repo folder `data/`:
-   - `serres.csv`, `kimisi.csv`, `serres-therma.csv`
-   - matching `.xlsx` files too
+1.  **Initial Setup:** Run `GITHUB_SETUP.cmd` and follow the prompts to link your GitHub account.
+2.  **Actions:** Go to your repository's **Actions** tab on GitHub.
+3.  **Workflow:** Open the **Daily meteo collect** workflow and click **Run workflow** once to test.
 
-After that, it runs automatically every day at **23:50 Greece time** (year-round handling already set).
-
-### B) Run from your own computer (optional)
-
-From PowerShell:
-
-```powershell
-cd "d:\CURSOR AI\METEOROLOGICAL DATA"
-cmd /c run_meteo_collect.bat
-```
-
-This writes output to your OneDrive local folder:
-`C:\Users\nchat\OneDrive\MeteoData`
+After that, it runs automatically every day at **23:50 Greece time**.
 
 ## Common Tasks
 
-### 1) Add a new station URL
+### Add a new station
+
+You can use the **Stations** tab in the Frontend App, or use the command line:
 
 ```powershell
-cd "d:\CURSOR AI\METEOROLOGICAL DATA"
-python collect.py --add-station "https://penteli.meteo.gr/stations/NEW-STATION/" --add-id new-station --add-name "New Station"
+python collect.py --add-station "https://penteli.meteo.gr/stations/STATION_ID/" --add-id station-id --add-name "Station Name"
 ```
 
-Then push to GitHub so automatic runs include it:
+## Storage Locations
 
-```powershell
-git add stations.json
-git commit -m "Add new station"
-git push
-```
-
-### 2) Download/export a date range from saved history
-
-(Uses previously collected rows)
-
-```powershell
-cd "d:\CURSOR AI\METEOROLOGICAL DATA"
-python export_period.py --from 2026-05-01 --to 2026-05-31 --out exports\may.csv --excel
-```
-
-## Where your data is stored
-
-- Cloud automatic history: in GitHub repo `data/`
-- Local synced copy (if you run locally): `OneDrive\MeteoData`
-
-## If a daily run fails
-
-1. GitHub repo -> **Actions** -> open latest failed run.
-2. Read the failed step log.
-3. Share the error text and fix the issue.
+*   **Cloud History:** In your GitHub repo under `data/`
+*   **Local Copy:** In your OneDrive under `OneDrive\MeteoData` (if running locally)
+*   **Local Repo:** In the `data/` folder inside this project directory.
